@@ -32,7 +32,7 @@ services:
 
     environment:
       NODE_ENV: production
-      PORT: 6000
+      PORT: 5070
       HOSTNAME: 0.0.0.0
 
       DATABASE_URL: ${DATABASE_URL}
