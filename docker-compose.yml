@@ -28,7 +28,7 @@ services:
     restart: unless-stopped
 
     ports:
-       - "127.0.0.1:6000:6000"
+       - "127.0.0.1:5070:5070"
 
     environment:
       NODE_ENV: production
