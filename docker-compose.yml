@@ -1,0 +1,72 @@
+services:
+  migrate:
+    build:
+      context: .
+      dockerfile: DockerFile
+      target: migrator
+
+    command: npx prisma migrate deploy
+
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+
+    networks:
+      - infrastructure
+
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      dockerfile: DockerFile
+      target: runner
+
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+    restart: unless-stopped
+
+    ports:
+       - "127.0.0.1:6000:6000"
+
+    environment:
+      NODE_ENV: production
+      PORT: 6000
+      HOSTNAME: 0.0.0.0
+
+      DATABASE_URL: ${DATABASE_URL}
+
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
+
+    volumes:
+      - ./storage/uploads:/app/public/uploads
+
+    networks:
+      - infrastructure
+
+  seed:
+    profiles:
+      - seed
+
+    build:
+      context: .
+      dockerfile: DockerFile
+      target: migrator
+
+    command: sh -c "npx prisma migrate deploy && npx tsx prisma/seed.ts"
+
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+
+    networks:
+      - infrastructure
+
+    restart: "no"
+
+networks:
+  infrastructure:
+    external: true
