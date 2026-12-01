@@ -35,6 +35,10 @@ services:
       PORT: 5070
       HOSTNAME: 0.0.0.0
 
+      # Public origin behind the proxy (e.g. https://ravand.atrinadev.com).
+      # OAuth callbacks are built from this value, never from the request Host.
+      APP_URL: ${APP_URL}
+
       DATABASE_URL: ${DATABASE_URL}
 
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}

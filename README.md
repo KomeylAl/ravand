@@ -114,6 +114,44 @@ GITHUB_CLIENT_SECRET=""
 
 > Scopeهای لازم خودکار درخواست می‌شوند: `openid email profile` برای گوگل و `read:user user:email` برای گیت‌هاب. ورود فقط با ایمیل تأییدشده انجام می‌شود؛ حساب OAuth بدون رمز ساخته می‌شود و کاربر می‌تواند از «تنظیمات ← پروفایل» رمز تعیین کند.
 
+## استقرار با Docker و Nginx
+
+در فایل `.env` روی سرور، `APP_URL` باید آدرس عمومی و دقیق دامنه باشد (بدون اسلش انتهایی). این مقدار است که آدرس callback گوگل/گیت‌هاب را می‌سازد؛ اگر خالی بماند برنامه به origin درخواست برمی‌گردد و پشت پروکسی مقدار داخلی کانتینر (مثل `0.0.0.0:5070`) ساخته می‌شود و ارائه‌دهنده OAuth خطای `redirect_uri` می‌دهد:
+
+```bash
+APP_URL="https://ravand.atrinadev.com"
+```
+
+`docker-compose.yml` این مقدار را داخل کانتینر می‌گذارد. بعد از تغییر `.env` کانتینر را بازسازی کنید:
+
+```bash
+docker compose up -d --build --force-recreate app
+```
+
+nginx باید Host عمومی و پروتکل واقعی را فوروارد کند (بدون آن، Next دامنه داخلی را می‌بیند):
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name ravand.atrinadev.com;
+
+    client_max_body_size 25m; # برای آپلود فایل
+
+    location / {
+        proxy_pass http://127.0.0.1:5070;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}
+```
+
+در Google Cloud Console و GitHub، Redirect URI باید دقیقاً `https://ravand.atrinadev.com/api/auth/oauth/<provider>/callback` باشد.
+
 ## ساختار پروژه
 
 ```text
